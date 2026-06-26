@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代工客人需求總表 v3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif;background:#f5f5f3;color:#1a1a1a;font-size:14px;}
+.container{max-width:1280px;margin:0 auto;padding:28px 24px;}
+
+/* Top bar */
+.top-bar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;}
+.top-bar h1{font-size:22px;font-weight:700;letter-spacing:-0.3px;}
+.top-bar p{font-size:12px;color:#999;margin-top:4px;}
+.top-actions{display:flex;gap:8px;align-items:center;}
+.btn{font-size:13px;padding:8px 16px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer;display:flex;align-items:center;gap:5px;font-weight:500;white-space:nowrap;}
+.btn:hover{background:#f5f5f5;}
+.btn-primary{background:#CC0000;color:#fff;border-color:#CC0000;}
+.btn-primary:hover{background:#b30000;}
+
+/* Stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:#fff;border:1px solid #e8e8e8;border-radius:12px;padding:18px 20px;}
+.stat-label{font-size:12px;color:#999;margin-bottom:6px;}
+.stat-value{font-size:28px;font-weight:700;line-height:1.1;}
+.stat-sub{font-size:11px;color:#bbb;margin-top:4px;}
+
+/* Filters */
+.filter-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.filter-row input,.filter-row select{font-size:13px;padding:8px 12px;border:1px solid #e0e0e0;border-radius:8px;background:#fff;color:#333;outline:none;}
+.filter-row input{width:220px;}
+.filter-row input:focus,.filter-row select:focus{border-color:#aaa;}
+
+/* Table */
+.table-wrap{background:#fff;border:1px solid #e8e8e8;border-radius:14px;overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{background:#fafafa;padding:11px 16px;text-align:left;font-weight:500;font-size:12px;color:#888;border-bottom:1px solid #ebebeb;white-space:nowrap;}
+thead th.sort-asc::after{content:' ↑';}
+thead th.sort-desc::after{content:' ↓';}
+tbody tr.main-row{border-bottom:1px solid #f2f2f2;cursor:pointer;transition:background 0.1s;}
+tbody tr.main-row:hover{background:#fafafa;}
+tbody td{padding:13px 16px;vertical-align:middle;}
+
+/* Badges */
+.badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:99px;font-weight:600;white-space:nowrap;}
+.badge-new{background:#E6F1FB;color:#0C447C;}
+.badge-rd{background:#EEEDFE;color:#3C3489;}
+.badge-sample{background:#FEF0DB;color:#7A4500;}
+.badge-review{background:#FAECE7;color:#712B13;}
+.badge-done{background:#EAF3DE;color:#27500A;}
+.badge-hold{background:#f0f0f0;color:#777;}
+
+/* Priority */
+.priority-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle;flex-shrink:0;}
+.p-high{background:#E24B4A;}.p-mid{background:#EF9F27;}.p-low{background:#639922;}
+.priority-cell{display:flex;align-items:center;gap:4px;font-size:12px;color:#555;white-space:nowrap;}
+
+/* Progress */
+.progress-wrap{display:flex;align-items:center;gap:7px;}
+.progress-bar{background:#f0f0f0;border-radius:99px;height:5px;width:80px;flex-shrink:0;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;background:#CC0000;}
+
+/* Client/product cell */
+.client-name{font-weight:600;font-size:13px;}
+.product-name{color:#999;font-size:12px;margin-top:2px;}
+
+/* Last activity */
+.activity-cell{display:flex;align-items:center;gap:6px;max-width:260px;}
+.voice-tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:700;white-space:nowrap;flex-shrink:0;}
+.tag-client{background:#FEF0DB;color:#7A4500;}
+.tag-sales{background:#EEEDFE;color:#3C3489;}
+.tag-rd{background:#E6F1FB;color:#0C447C;}
+.tag-gm{background:#FCEBEB;color:#712B13;}
+.activity-text{font-size:11px;color:#888;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Icon buttons */
+.icon-btn{background:transparent;border:none;cursor:pointer;padding:5px 7px;border-radius:6px;color:#bbb;font-size:15px;line-height:1;}
+.icon-btn:hover{background:#f0f0f0;color:#444;}
+.row-actions{display:flex;gap:2px;align-items:center;}
+
+/* Expand arrow */
+.expand-arrow{font-size:10px;color:#bbb;transition:transform 0.15s;display:inline-block;width:16px;text-align:center;}
+.expand-arrow.open{color:#555;}
+
+/* Detail panel */
+.detail-row td{padding:0;background:#f9f9f8;}
+.detail-panel{display:none;padding:20px 24px;}
+.detail-panel.open{display:block;}
+
+/* Voice/detail sections */
+.voice-section{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:15px 18px;margin-bottom:12px;}
+.voice-section h4{font-size:12px;font-weight:700;color:#555;margin-bottom:10px;display:flex;align-items:center;gap:5px;}
+.voice-entry{padding:9px 11px;border-radius:8px;margin-bottom:6px;border-left:3px solid transparent;}
+.voice-entry.client-voice{border-left-color:#EF9F27;background:#FAEEDA33;}
+.voice-entry.sales-voice{border-left-color:#7F77DD;background:#EEEDFE33;}
+.voice-entry.rd-voice{border-left-color:#378ADD;background:#E6F1FB33;}
+.voice-entry.gm-voice{border-left-color:#CC0000;background:#FCEBEB33;}
+.voice-text{font-size:12px;line-height:1.55;margin-top:4px;color:#333;}
+.voice-meta{font-size:10px;color:#bbb;margin-top:4px;}
+
+/* Consensus */
+.consensus-box{background:#EAF3DE;border:1px solid #C0DD97;border-radius:8px;padding:11px 13px;margin-bottom:8px;}
+.consensus-label{font-size:10px;font-weight:700;color:#27500A;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.5px;}
+.consensus-text{font-size:12px;color:#173404;line-height:1.55;}
+
+/* Role buttons */
+.role-btn{font-size:11px;padding:4px 11px;border:1px solid #ddd;border-radius:99px;cursor:pointer;background:#fff;color:#888;margin-right:4px;margin-bottom:4px;font-weight:500;}
+.role-btn.active-client{background:#FEF0DB;color:#7A4500;border-color:#EF9F27;}
+.role-btn.active-sales{background:#EEEDFE;color:#3C3489;border-color:#7F77DD;}
+.role-btn.active-rd{background:#E6F1FB;color:#0C447C;border-color:#378ADD;}
+.role-btn.active-gm{background:#FCEBEB;color:#712B13;border-color:#CC0000;}
+
+/* Input rows */
+.msg-input-row{display:flex;gap:6px;margin-top:6px;}
+.msg-input-row input,.consensus-input,.payment-input{flex:1;font-size:13px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;outline:none;font-family:inherit;}
+.msg-input-row input:focus,.consensus-input:focus,.payment-input:focus{border-color:#aaa;}
+.consensus-input{width:100%;border-color:#C0DD97;background:#EAF3DE;color:#173404;margin-top:6px;}
+
+/* Payment tracking */
+.payment-section{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:15px 18px;margin-bottom:12px;}
+.payment-section h4{font-size:12px;font-weight:700;color:#555;margin-bottom:12px;}
+.payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.payment-field label{font-size:11px;color:#999;display:block;margin-bottom:4px;font-weight:500;}
+.payment-field input,.payment-field select{width:100%;font-size:12px;padding:7px 9px;border:1px solid #e0e0e0;border-radius:7px;background:#fff;outline:none;font-family:inherit;}
+.payment-field input:focus,.payment-field select:focus{border-color:#aaa;}
+.payment-status-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fafafa;border-radius:8px;border:1px solid #ebebeb;margin-top:4px;}
+.pay-status-badge{font-size:11px;padding:3px 10px;border-radius:99px;font-weight:600;}
+.pay-unpaid{background:#f0f0f0;color:#777;}
+.pay-deposit{background:#FEF0DB;color:#7A4500;}
+.pay-partial{background:#E6F1FB;color:#0C447C;}
+.pay-paid{background:#EAF3DE;color:#27500A;}
+.pay-overdue{background:#FCEBEB;color:#712B13;}
+.payment-summary{font-size:12px;color:#555;}
+.payment-amount-big{font-size:20px;font-weight:700;color:#1a1a1a;}
+.payment-amount-sub{font-size:11px;color:#aaa;margin-top:2px;}
+.payment-record{padding:8px 10px;border-radius:7px;background:#f9f9f8;border:1px solid #ebebeb;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+.payment-record-left{font-size:12px;color:#333;}
+.payment-record-right{font-size:11px;color:#aaa;}
+.payment-record .pay-amount{font-weight:600;color:#CC0000;margin-right:8px;}
+.pay-save-btn{font-size:12px;padding:6px 14px;background:#CC0000;color:#fff;border:none;border-radius:7px;cursor:pointer;font-weight:500;}
+.pay-save-btn:hover{background:#b30000;}
+
+/* Spec info bar */
+.spec-bar{font-size:12px;color:#999;padding:6px 2px;line-height:1.7;}
+.spec-bar span{margin-right:12px;}
+
+/* Detail layout */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.detail-col{display:flex;flex-direction:column;gap:0;}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:#fff;border-radius:16px;width:600px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 8px 48px rgba(0,0,0,0.18);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1;}
+.modal-header h2{font-size:15px;font-weight:700;}
+.modal-body{padding:22px;}
+.field-row{margin-bottom:15px;}
+.field-label{font-size:12px;color:#777;margin-bottom:5px;font-weight:600;}
+.field-row input,.field-row select,.field-row textarea{width:100%;font-size:13px;padding:9px 11px;border:1px solid #e0e0e0;border-radius:8px;background:#fff;outline:none;font-family:inherit;}
+.field-row input:focus,.field-row select:focus,.field-row textarea:focus{border-color:#aaa;}
+.field-row textarea{resize:vertical;min-height:64px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;padding:16px 22px;border-top:1px solid #eee;position:sticky;bottom:0;background:#fff;}
+.modal-tabs{display:flex;gap:0;border-bottom:1px solid #eee;padding:0 22px;}
+.modal-tab{font-size:13px;padding:10px 16px;cursor:pointer;color:#aaa;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500;}
+.modal-tab.active{color:#CC0000;border-bottom-color:#CC0000;}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+
+@media(max-width:768px){
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .detail-grid{grid-template-columns:1fr;}
+  .two-col{grid-template-columns:1fr;}
+  .payment-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <div>
+      <h1>代工客人需求總表</h1>
+      <p>客人聲音永久留存 × 業務主管 × 研發 × GM 三方對齊</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="exportCSV()">⬇ 匯出 CSV</button>
+      <button class="btn btn-primary" onclick="openAddModal()">＋ 新增需求</button>
+    </div>
+  </div>
+
+  <div class="stats-row" id="statsRow"></div>
+
+  <div class="filter-row">
+    <input type="text" id="searchInput" placeholder="搜尋客戶 / 產品..." oninput="renderTable()">
+    <select id="filterStatus" onchange="renderTable()">
+      <option value="">全部狀態</option>
+      <option>新需求</option><option>研發中</option><option>打樣中</option><option>客審</option><option>完成</option><option>暫緩</option>
+    </select>
+    <select id="filterCategory" onchange="renderTable()">
+      <option value="">全部品類</option>
+      <optgroup label="洗護類"><option>洗毛精</option><option>泡沫慕斯</option><option>乾洗噴霧</option></optgroup>
+      <optgroup label="噴霧類"><option>口腔噴霧</option><option>除臭噴霧</option><option>皮膚舒緩噴霧</option><option>其他噴霧</option></optgroup>
+      <optgroup label="慕斯類"><option>洗潔慕斯</option><option>護膚慕斯</option><option>其他慕斯</option></optgroup>
+      <optgroup label="清潔類"><option>耳朵清潔液</option><option>淚痕清潔劑</option><option>碗盤清潔慕斯</option><option>爪子乳霜</option><option>其他清潔</option></optgroup>
+      <optgroup label="其他"><option>其他</option></optgroup>
+    </select>
+    <select id="filterPriority" onchange="renderTable()">
+      <option value="">全部優先度</option>
+      <option>高</option><option>中</option><option>低</option>
+    </select>
+    <select id="filterPayStatus" onchange="renderTable()">
+      <option value="">全部款項狀態</option>
+      <option>未收款</option><option>訂金已收</option><option>部分收款</option><option>全額已收</option><option>逾期未付</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28px"></th>
+          <th>客戶 / 產品</th>
+          <th>品類</th>
+          <th>優先</th>
+          <th>狀態</th>
+          <th>截止日</th>
+          <th>進度</th>
+          <th>研發</th>
+          <th>款項</th>
+          <th>最新動態</th>
+          <th style="width:72px"></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">新增需求</h2>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" onclick="switchTab('tab-basic',this)">基本資料</div>
+      <div class="modal-tab" onclick="switchTab('tab-payment',this)">款項設定</div>
+    </div>
+    <div class="modal-body">
+      <!-- Tab: Basic -->
+      <div id="tab-basic" class="tab-panel active">
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">客戶名稱 *</div><input type="text" id="f_client" placeholder="e.g. 辛巴國際"></div>
+          <div class="field-row"><div class="field-label">聯絡人</div><input type="text" id="f_contact" placeholder="e.g. 王小姐"></div>
+        </div>
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">產品名稱 *</div><input type="text" id="f_product" placeholder="e.g. 後生元寵物洗毛精"></div>
+          <div class="field-row"><div class="field-label">品類</div>
+            <select id="f_category">
+              <optgroup label="洗護類"><option>洗毛精</option><option>泡沫慕斯</option><option>乾洗噴霧</option></optgroup>
+              <optgroup label="噴霧類"><option>口腔噴霧</option><option>除臭噴霧</option><option>皮膚舒緩噴霧</option><option>其他噴霧</option></optgroup>
+              <optgroup label="慕斯類"><option>洗潔慕斯</option><option>護膚慕斯</option><option>其他慕斯</option></optgroup>
+              <optgroup label="清潔類"><option>耳朵清潔液</option><option>淚痕清潔劑</option><option>碗盤清潔慕斯</option><option>爪子乳霜</option><option>其他清潔</option></optgroup>
+              <optgroup label="其他"><option>其他</option></optgroup>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">狀態</div>
+            <select id="f_status"><option>新需求</option><option>研發中</option><option>打樣中</option><option>客審</option><option>完成</option><option>暫緩</option></select>
+          </div>
+          <div class="field-row"><div class="field-label">優先度</div>
+            <select id="f_priority"><option>高</option><option>中</option><option>低</option></select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">截止日期</div><input type="date" id="f_due"></div>
+          <div class="field-row"><div class="field-label">研發負責人</div><input type="text" id="f_rd" placeholder="e.g. 阿明"></div>
+        </div>
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">MOQ</div><input type="text" id="f_moq" placeholder="e.g. 500瓶"></div>
+          <div class="field-row"><div class="field-label">目標單價</div><input type="text" id="f_price" placeholder="e.g. NT$45"></div>
+        </div>
+        <div class="field-row"><div class="field-label">客人原始需求（直接貼LINE內容，永久留存）</div><textarea id="f_client_voice" placeholder="把客人說的話貼在這裡，原汁原味保存…"></textarea></div>
+        <div class="field-row"><div class="field-label">配方規格備註</div><textarea id="f_spec" placeholder="e.g. 後生元成分、無香精、弱酸pH…"></textarea></div>
+        <div class="field-row">
+          <div class="field-label">進度 %</div>
+          <input type="range" id="f_progress" min="0" max="100" value="0" step="1" oninput="document.getElementById('f_progress_val').textContent=this.value+'%'" style="width:100%;accent-color:#CC0000">
+          <span id="f_progress_val" style="font-size:12px;color:#888;">0%</span>
+        </div>
+      </div>
+      <!-- Tab: Payment -->
+      <div id="tab-payment" class="tab-panel">
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">合約總金額 (NT$)</div><input type="number" id="f_pay_total" placeholder="e.g. 150000"></div>
+          <div class="field-row"><div class="field-label">付款條件</div>
+            <select id="f_pay_terms">
+              <option value="30/70">30% 訂金 / 70% 出貨</option>
+              <option value="50/50">50% 訂金 / 50% 出貨</option>
+              <option value="100">100% 預付</option>
+              <option value="net30">Net 30</option>
+              <option value="net60">Net 60</option>
+              <option value="custom">自訂</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field-row"><div class="field-label">已收訂金 (NT$)</div><input type="number" id="f_pay_deposit" placeholder="0"></div>
+          <div class="field-row"><div class="field-label">已收尾款 (NT$)</div><input type="number" id="f_pay_received" placeholder="0"></div>
+        </div>
+        <div class="field-row"><div class="field-label">款項狀態</div>
+          <select id="f_pay_status">
+            <option value="未收款">未收款</option>
+            <option value="訂金已收">訂金已收</option>
+            <option value="部分收款">部分收款</option>
+            <option value="全額已收">全額已收</option>
+            <option value="逾期未付">逾期未付</option>
+          </select>
+        </div>
+        <div class="field-row"><div class="field-label">預計收款日</div><input type="date" id="f_pay_due"></div>
+        <div class="field-row"><div class="field-label">款項備註</div><textarea id="f_pay_note" placeholder="e.g. 訂金已匯入，尾款預計出貨後7天…" style="min-height:80px;"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveEntry()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROLES={
+  client:{label:'客人原聲',cls:'client-voice',btnActive:'active-client',tagCls:'tag-client'},
+  sales:{label:'業務主管',cls:'sales-voice',btnActive:'active-sales',tagCls:'tag-sales'},
+  rd:{label:'研發',cls:'rd-voice',btnActive:'active-rd',tagCls:'tag-rd'},
+  gm:{label:'GM',cls:'gm-voice',btnActive:'active-gm',tagCls:'tag-gm'},
+};
+
+const PAY_STATUS_CLS={
+  '未收款':'pay-unpaid','訂金已收':'pay-deposit','部分收款':'pay-partial','全額已收':'pay-paid','逾期未付':'pay-overdue'
+};
+
+function ts(){const n=new Date();return(n.getMonth()+1).toString().padStart(2,'0')+'/'+(n.getDate()).toString().padStart(2,'0')+' '+(n.getHours()).toString().padStart(2,'0')+':'+(n.getMinutes()).toString().padStart(2,'0');}
+
+let data=[
+  {id:1,client:'辛巴國際行銷',contact:'陳先生',product:'後生元寵物洗毛精',category:'洗毛精',status:'打樣中',priority:'高',due:'2026-07-15',rd:'阿明',moq:'500瓶',price:'NT$45',spec:'後生元成分、無香精版＋玫瑰香版各一',progress:60,consensus:'無香精版先行，玫瑰香版待第一版客審後再啟動',
+    payment:{total:75000,terms:'30/70',deposit:22500,received:0,payStatus:'訂金已收',payDue:'2026-07-20',payNote:'訂金已收，尾款出貨後7天內匯款',records:[{date:'06/10',type:'訂金',amount:22500,note:'已匯入'}]},
+    msgs:[{role:'client',text:'我要後生元成分，不要香精，但也想要一個玫瑰香的版本，兩個都要',time:'06/15 09:30'},{role:'sales',text:'客人確認兩版本都要，無香精版優先',time:'06/15 11:00'},{role:'rd',text:'無香精版pH 5.1已穩定，下週出樣',time:'06/22 14:20'},{role:'gm',text:'無香精版優先出樣，玫瑰香版等客審完再啟動',time:'06/22 15:00'}]},
+  {id:2,client:'辛巴國際行銷',contact:'陳先生',product:'後生元耳朵清潔液',category:'耳朵清潔液',status:'研發中',priority:'高',due:'2026-07-20',rd:'阿明',moq:'500瓶',price:'NT$38',spec:'後生元+金盞花萃取，無酒精',progress:30,consensus:'',
+    payment:{total:38000,terms:'50/50',deposit:0,received:0,payStatus:'未收款',payDue:'',payNote:'',records:[]},
+    msgs:[{role:'client',text:'要後生元，加溫和植萃，不要酒精，寵物用很敏感',time:'06/18 10:00'},{role:'sales',text:'對照香港案，用金盞花取代玫瑰水，無酒精配方',time:'06/18 11:30'},{role:'rd',text:'已收到，配方調整中，預計兩週內出初版',time:'06/19 09:00'}]},
+  {id:3,client:'辛巴國際行銷',contact:'陳先生',product:'後生元口腔噴霧',category:'口腔噴霧',status:'研發中',priority:'中',due:'2026-08-01',rd:'阿明',moq:'500瓶',price:'NT$50',spec:'CICA成分，無薄荷',progress:15,consensus:'',
+    payment:{total:0,terms:'30/70',deposit:0,received:0,payStatus:'未收款',payDue:'',payNote:'',records:[]},
+    msgs:[{role:'client',text:'口腔噴霧不要薄荷，我家狗不喜歡，但要有清涼感',time:'06/15 14:00'},{role:'sales',text:'客人明確拒絕薄荷，建議CICA替代',time:'06/15 15:30'}]},
+  {id:4,client:'香港品牌商A',contact:'李小姐',product:'七花沐浴乳（老人版）',category:'其他',status:'客審',priority:'高',due:'2026-06-30',rd:'阿明',moq:'1000瓶',price:'NT$60',spec:'12花植物複合、弱酸pH、無人工香精',progress:85,consensus:'Plan B 12花配方定案，樣品已寄出',
+    payment:{total:180000,terms:'50/50',deposit:90000,received:90000,payStatus:'全額已收',payDue:'2026-06-25',payNote:'全額已到帳',records:[{date:'06/01',type:'訂金',amount:90000,note:'已收'},{date:'06/20',type:'尾款',amount:90000,note:'已收'}]},
+    msgs:[{role:'client',text:'老人皮膚敏感，植物配方，不要人工香精，pH弱酸',time:'06/01 10:00'},{role:'sales',text:'確認Plan B，12花植物複合，弱酸，溫和起泡劑',time:'06/05 11:00'},{role:'rd',text:'樣品完成，pH 5.3穩定，已寄出',time:'06/18 16:00'},{role:'gm',text:'提醒客戶7天內回覆，截止在即',time:'06/21 09:00'}]},
+];
+let nextId=5,openRowId=null,editId=null,activeRole={};
+
+function statusBadge(s){const m={新需求:'badge-new',研發中:'badge-rd',打樣中:'badge-sample',客審:'badge-review',完成:'badge-done',暫緩:'badge-hold'};return`<span class="badge ${m[s]||'badge-new'}">${s}</span>`;}
+
+function payBadge(s){if(!s)return'—';return`<span class="pay-status-badge ${PAY_STATUS_CLS[s]||'pay-unpaid'}">${s}</span>`;}
+
+function priorityCell(p){const m={高:'p-high',中:'p-mid',低:'p-low'};return`<div class="priority-cell"><span class="priority-dot ${m[p]||'p-mid'}"></span>${p}</div>`;}
+
+function lastActivity(msgs){
+  if(!msgs||!msgs.length)return'<span style="color:#ddd;font-size:12px">—</span>';
+  const m=msgs[msgs.length-1];const r=ROLES[m.role];
+  return`<div class="activity-cell"><span class="voice-tag ${r.tagCls}">${r.label}</span><span class="activity-text">${m.text.substring(0,35)}${m.text.length>35?'…':''}</span></div>`;
+}
+
+function renderStats(){
+  const total=data.length,
+    active=data.filter(d=>['新需求','研發中','打樣中','客審'].includes(d.status)).length,
+    urgent=data.filter(d=>d.priority==='高').length,
+    avg=total?Math.round(data.reduce((a,b)=>a+b.progress,0)/total):0,
+    unpaid=data.filter(d=>d.payment&&['未收款','逾期未付'].includes(d.payment.payStatus)).length;
+  document.getElementById('statsRow').innerHTML=`
+    <div class="stat-card"><div class="stat-label">總需求數</div><div class="stat-value">${total}</div><div class="stat-sub">個品項</div></div>
+    <div class="stat-card"><div class="stat-label">進行中</div><div class="stat-value">${active}</div><div class="stat-sub">待完成</div></div>
+    <div class="stat-card"><div class="stat-label">高優先</div><div class="stat-value" style="color:#CC0000">${urgent}</div><div class="stat-sub">個品項</div></div>
+    <div class="stat-card"><div class="stat-label">平均進度</div><div class="stat-value">${avg}%</div><div class="stat-sub">整體完成率</div></div>`;
+}
+
+function renderTable(){
+  const q=document.getElementById('searchInput').value.toLowerCase(),
+    fs=document.getElementById('filterStatus').value,
+    fc=document.getElementById('filterCategory').value,
+    fp=document.getElementById('filterPriority').value,
+    fpy=document.getElementById('filterPayStatus').value;
+  const filtered=data.filter(d=>
+    (!q||d.client.toLowerCase().includes(q)||d.product.toLowerCase().includes(q))&&
+    (!fs||d.status===fs)&&(!fc||d.category===fc)&&(!fp||d.priority===fp)&&
+    (!fpy||d.payment?.payStatus===fpy));
+  const tbody=document.getElementById('tableBody');tbody.innerHTML='';
+  filtered.forEach(d=>{
+    const isOpen=openRowId===d.id;
+    const tr=document.createElement('tr');tr.className='main-row';
+    tr.innerHTML=`
+      <td><span class="expand-arrow ${isOpen?'open':''}">${isOpen?'▲':'▼'}</span></td>
+      <td><div class="client-name">${d.client}</div><div class="product-name">${d.product}</div></td>
+      <td style="font-size:12px;color:#999">${d.category}</td>
+      <td>${priorityCell(d.priority)}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td style="font-size:12px;color:#999;white-space:nowrap">${d.due||'—'}</td>
+      <td><div class="progress-wrap"><div class="progress-bar"><div class="progress-fill" style="width:${d.progress}%"></div></div><span style="font-size:11px;color:#bbb">${d.progress}%</span></div></td>
+      <td style="font-size:12px">${d.rd||'—'}</td>
+      <td>${payBadge(d.payment?.payStatus)}</td>
+      <td>${lastActivity(d.msgs)}</td>
+      <td><div class="row-actions"><button class="icon-btn" onclick="event.stopPropagation();openEditModal(${d.id})" title="編輯">✏</button><button class="icon-btn" onclick="event.stopPropagation();deleteEntry(${d.id})" title="刪除">🗑</button></div></td>`;
+    tr.onclick=()=>toggleDetail(d.id);
+    tbody.appendChild(tr);
+
+    const dtr=document.createElement('tr');dtr.className='detail-row';
+    dtr.innerHTML=`<td colspan="11"><div class="detail-panel ${isOpen?'open':''}" id="panel-${d.id}">
+      <div class="detail-grid">
+        <!-- Left col -->
+        <div class="detail-col">
+          <div class="voice-section">
+            <h4>📋 完整溝通脈絡 <span style="font-size:10px;color:#bbb;font-weight:400">（永久留存）</span></h4>
+            <div id="msgList-${d.id}" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+          <div class="spec-bar">
+            <span>📐 規格：${d.spec||'未填'}</span><span>📦 MOQ ${d.moq||'—'}</span><span>💰 單價 ${d.price||'—'}</span><span>👤 ${d.contact||'—'}</span>
+          </div>
+        </div>
+        <!-- Right col -->
+        <div class="detail-col">
+          <div class="voice-section">
+            <h4>✅ 當前共識</h4>
+            ${d.consensus?`<div class="consensus-box"><div class="consensus-label">GM 確認版本</div><div class="consensus-text">${d.consensus}</div></div>`:`<div style="font-size:12px;color:#bbb;padding:4px 0">尚未設定共識</div>`}
+            <input class="consensus-input" type="text" id="consensus-${d.id}" placeholder="GM輸入當前共識後按 Enter…" onkeydown="if(event.key==='Enter')saveConsensus(${d.id})">
+          </div>
+          <div class="voice-section">
+            <h4>💬 新增留言</h4>
+            <div id="roleSelector-${d.id}" style="margin-bottom:8px;"></div>
+            <div class="msg-input-row">
+              <input type="text" id="msgInput-${d.id}" placeholder="輸入內容，Enter 送出…" onkeydown="if(event.key==='Enter')sendMsg(${d.id})">
+              <button class="btn btn-primary" style="padding:6px 14px;font-size:12px;border-radius:8px" onclick="sendMsg(${d.id})">送出</button>
+            </div>
+            <div style="font-size:10px;color:#bbb;margin-top:5px">先選角色再輸入，脈絡才正確</div>
+          </div>
+          <div class="payment-section">
+            <h4>💳 款項追蹤</h4>
+            ${renderPaymentPanel(d)}
+          </div>
+        </div>
+      </div>
+    </div></td>`;
+    tbody.appendChild(dtr);
+    if(isOpen){renderMsgs(d.id);renderRoleSelector(d.id);}
+  });
+  renderStats();
+}
+
+function renderPaymentPanel(d){
+  const pay=d.payment||{total:0,terms:'',deposit:0,received:0,payStatus:'未收款',payDue:'',payNote:'',records:[]};
+  const totalPaid=(pay.deposit||0)+(pay.received||0);
+  const balance=(pay.total||0)-totalPaid;
+  const pct=pay.total?Math.round(totalPaid/pay.total*100):0;
+  return`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div>
+        <div class="payment-amount-big">NT$ ${(pay.total||0).toLocaleString()}</div>
+        <div class="payment-amount-sub">合約總額 ｜ 條件：${pay.terms||'—'}</div>
+      </div>
+      <div>${payBadge(pay.payStatus)}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;text-align:center">
+      <div style="background:#fafafa;border:1px solid #ebebeb;border-radius:8px;padding:10px 6px">
+        <div style="font-size:10px;color:#aaa;margin-bottom:3px">已收訂金</div>
+        <div style="font-size:14px;font-weight:600;color:#EF9F27">NT$ ${(pay.deposit||0).toLocaleString()}</div>
+      </div>
+      <div style="background:#fafafa;border:1px solid #ebebeb;border-radius:8px;padding:10px 6px">
+        <div style="font-size:10px;color:#aaa;margin-bottom:3px">已收尾款</div>
+        <div style="font-size:14px;font-weight:600;color:#378ADD">NT$ ${(pay.received||0).toLocaleString()}</div>
+      </div>
+      <div style="background:#fafafa;border:1px solid #ebebeb;border-radius:8px;padding:10px 6px">
+        <div style="font-size:10px;color:#aaa;margin-bottom:3px">待收餘款</div>
+        <div style="font-size:14px;font-weight:600;color:${balance>0?'#CC0000':'#27500A'}">NT$ ${balance.toLocaleString()}</div>
+      </div>
+    </div>
+    ${pay.total?`<div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#aaa;margin-bottom:4px"><span>收款進度</span><span>${pct}%</span></div>
+      <div style="background:#f0f0f0;border-radius:99px;height:6px;overflow:hidden"><div style="width:${pct}%;height:100%;border-radius:99px;background:${pct>=100?'#27500A':'#CC0000'};transition:width 0.3s"></div></div>
+    </div>`:''}
+    ${pay.records&&pay.records.length?`<div style="margin-bottom:10px">${pay.records.map(r=>`<div class="payment-record"><div class="payment-record-left"><span class="pay-amount">NT$ ${r.amount.toLocaleString()}</span>${r.type}</div><div class="payment-record-right">${r.note} ・ ${r.date}</div></div>`).join('')}</div>`:''}
+    ${pay.payNote?`<div style="font-size:11px;color:#888;margin-bottom:10px;padding:7px 9px;background:#fafafa;border-radius:6px;border:1px solid #ebebeb">📝 ${pay.payNote}</div>`:''}
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input class="payment-input" type="number" id="payAmt-${d.id}" placeholder="金額 NT$" style="flex:1;min-width:100px;max-width:140px">
+      <select id="payType-${d.id}" style="font-size:12px;padding:7px 9px;border:1px solid #ddd;border-radius:8px;background:#fff">
+        <option>訂金</option><option>尾款</option><option>部分付款</option><option>其他</option>
+      </select>
+      <input class="payment-input" type="text" id="payNote2-${d.id}" placeholder="備註" style="flex:1;min-width:80px">
+      <button class="pay-save-btn" onclick="addPayRecord(${d.id})">記錄</button>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:11px;color:#aaa">更新款項狀態：</span>
+      ${Object.keys(PAY_STATUS_CLS).map(s=>`<button onclick="updatePayStatus(${d.id},'${s}')" style="font-size:11px;padding:3px 9px;border:1px solid #ddd;border-radius:99px;cursor:pointer;background:#fff;color:#666">${s}</button>`).join('')}
+    </div>`;
+}
+
+function addPayRecord(id){
+  const amt=parseFloat(document.getElementById('payAmt-'+id)?.value||0);
+  const type=document.getElementById('payType-'+id)?.value||'其他';
+  const note=document.getElementById('payNote2-'+id)?.value||'';
+  if(!amt||amt<=0)return;
+  const d=data.find(x=>x.id===id);if(!d)return;
+  if(!d.payment)d.payment={total:0,terms:'',deposit:0,received:0,payStatus:'未收款',payDue:'',payNote:'',records:[]};
+  const today=new Date();const dateStr=(today.getMonth()+1).toString().padStart(2,'0')+'/'+(today.getDate()).toString().padStart(2,'0');
+  d.payment.records.push({date:dateStr,type,amount:amt,note});
+  if(type==='訂金')d.payment.deposit=(d.payment.deposit||0)+amt;
+  else d.payment.received=(d.payment.received||0)+amt;
+  const total=d.payment.total||0,paid=(d.payment.deposit||0)+(d.payment.received||0);
+  if(paid>=total&&total>0)d.payment.payStatus='全額已收';
+  else if(d.payment.deposit>0&&d.payment.received===0)d.payment.payStatus='訂金已收';
+  else if(paid>0)d.payment.payStatus='部分收款';
+  d.msgs.push({role:'gm',text:`【款項記錄】${type} NT$${amt.toLocaleString()} ${note}`,time:ts()});
+  openRowId=id;renderTable();
+}
+
+function updatePayStatus(id,status){
+  const d=data.find(x=>x.id===id);if(!d)return;
+  if(!d.payment)d.payment={total:0,terms:'',deposit:0,received:0,payStatus:'未收款',payDue:'',payNote:'',records:[]};
+  d.payment.payStatus=status;
+  d.msgs.push({role:'gm',text:`【款項狀態】更新為：${status}`,time:ts()});
+  openRowId=id;renderTable();
+}
+
+function renderMsgs(id){
+  const d=data.find(x=>x.id===id),el=document.getElementById('msgList-'+id);
+  if(!d||!el)return;
+  if(!d.msgs.length){el.innerHTML='<div style="font-size:12px;color:#bbb;text-align:center;padding:14px">尚無溝通記錄</div>';return;}
+  el.innerHTML=d.msgs.map(m=>{const r=ROLES[m.role];return`<div class="voice-entry ${r.cls}"><span class="voice-tag ${r.tagCls}">${r.label}</span><div class="voice-text">${m.text}</div><div class="voice-meta">${m.time}</div></div>`;}).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+function renderRoleSelector(id){
+  const el=document.getElementById('roleSelector-'+id);if(!el)return;
+  const current=activeRole[id]||'gm';
+  el.innerHTML=Object.entries(ROLES).map(([key,r])=>`<button class="role-btn ${current===key?r.btnActive:''}" onclick="setRole('${key}',${id})">${r.label}</button>`).join('');
+}
+
+function setRole(role,id){activeRole[id]=role;renderRoleSelector(id);}
+
+function sendMsg(id){
+  const input=document.getElementById('msgInput-'+id),text=input.value.trim();
+  if(!text)return;
+  const d=data.find(x=>x.id===id);if(!d)return;
+  d.msgs.push({role:activeRole[id]||'gm',text,time:ts()});
+  input.value='';renderMsgs(id);renderTable();openRowId=id;
+}
+
+function saveConsensus(id){
+  const input=document.getElementById('consensus-'+id),text=input.value.trim();
+  if(!text)return;
+  const d=data.find(x=>x.id===id);if(!d)return;
+  d.consensus=text;
+  d.msgs.push({role:'gm',text:'【共識更新】'+text,time:ts()});
+  input.value='';openRowId=id;renderTable();
+}
+
+function toggleDetail(id){openRowId=openRowId===id?null:id;renderTable();}
+
+function switchTab(tabId,btn){
+  document.querySelectorAll('.tab-panel').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.modal-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+function openAddModal(){
+  editId=null;
+  document.getElementById('modalTitle').textContent='新增需求';
+  ['f_client','f_contact','f_product','f_rd','f_moq','f_price','f_spec','f_due','f_client_voice','f_pay_total','f_pay_deposit','f_pay_received','f_pay_due','f_pay_note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('f_status').value='新需求';
+  document.getElementById('f_priority').value='中';
+  document.getElementById('f_progress').value=0;
+  document.getElementById('f_progress_val').textContent='0%';
+  document.getElementById('f_pay_status').value='未收款';
+  document.getElementById('f_pay_terms').value='30/70';
+  switchTab('tab-basic',document.querySelector('.modal-tab'));
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openEditModal(id){
+  const d=data.find(x=>x.id===id);if(!d)return;editId=id;
+  document.getElementById('modalTitle').textContent='編輯需求';
+  document.getElementById('f_client').value=d.client;
+  document.getElementById('f_contact').value=d.contact;
+  document.getElementById('f_product').value=d.product;
+  document.getElementById('f_category').value=d.category;
+  document.getElementById('f_status').value=d.status;
+  document.getElementById('f_priority').value=d.priority;
+  document.getElementById('f_due').value=d.due;
+  document.getElementById('f_rd').value=d.rd;
+  document.getElementById('f_moq').value=d.moq;
+  document.getElementById('f_price').value=d.price;
+  document.getElementById('f_spec').value=d.spec;
+  document.getElementById('f_client_voice').value='';
+  document.getElementById('f_progress').value=d.progress;
+  document.getElementById('f_progress_val').textContent=d.progress+'%';
+  const pay=d.payment||{};
+  document.getElementById('f_pay_total').value=pay.total||'';
+  document.getElementById('f_pay_terms').value=pay.terms||'30/70';
+  document.getElementById('f_pay_deposit').value=pay.deposit||'';
+  document.getElementById('f_pay_received').value=pay.received||'';
+  document.getElementById('f_pay_status').value=pay.payStatus||'未收款';
+  document.getElementById('f_pay_due').value=pay.payDue||'';
+  document.getElementById('f_pay_note').value=pay.payNote||'';
+  switchTab('tab-basic',document.querySelector('.modal-tab'));
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');}
+
+function saveEntry(){
+  const client=document.getElementById('f_client').value.trim(),product=document.getElementById('f_product').value.trim();
+  if(!client||!product){alert('客戶名稱和產品名稱為必填');return;}
+  const clientVoice=document.getElementById('f_client_voice').value.trim();
+  const payment={
+    total:parseFloat(document.getElementById('f_pay_total').value)||0,
+    terms:document.getElementById('f_pay_terms').value,
+    deposit:parseFloat(document.getElementById('f_pay_deposit').value)||0,
+    received:parseFloat(document.getElementById('f_pay_received').value)||0,
+    payStatus:document.getElementById('f_pay_status').value,
+    payDue:document.getElementById('f_pay_due').value,
+    payNote:document.getElementById('f_pay_note').value.trim(),
+    records:editId?data.find(x=>x.id===editId)?.payment?.records||[]:[]
+  };
+  const fields={client,contact:document.getElementById('f_contact').value.trim(),product,category:document.getElementById('f_category').value,status:document.getElementById('f_status').value,priority:document.getElementById('f_priority').value,due:document.getElementById('f_due').value,rd:document.getElementById('f_rd').value.trim(),moq:document.getElementById('f_moq').value.trim(),price:document.getElementById('f_price').value.trim(),spec:document.getElementById('f_spec').value.trim(),progress:parseInt(document.getElementById('f_progress').value),payment};
+  if(editId){
+    const idx=data.findIndex(x=>x.id===editId);
+    if(idx>=0){
+      data[idx]={...data[idx],...fields};
+      if(clientVoice)data[idx].msgs.push({role:'client',text:clientVoice,time:ts()});
+    }
+  }else{
+    const entry={id:nextId++,...fields,consensus:'',msgs:[]};
+    if(clientVoice)entry.msgs.push({role:'client',text:clientVoice,time:ts()});
+    data.push(entry);
+  }
+  closeModal();renderTable();
+}
+
+function deleteEntry(id){if(!confirm('確定刪除此筆需求？'))return;data=data.filter(x=>x.id!==id);if(openRowId===id)openRowId=null;renderTable();}
+
+function exportCSV(){
+  const headers=['客戶','聯絡人','產品','品類','狀態','優先度','截止日','研發','MOQ','單價','進度%','規格','共識','合約金額','付款條件','已收訂金','已收尾款','款項狀態','預計收款日'];
+  const rows=data.map(d=>{const p=d.payment||{};return[d.client,d.contact,d.product,d.category,d.status,d.priority,d.due,d.rd,d.moq,d.price,d.progress,d.spec,d.consensus,p.total,p.terms,p.deposit,p.received,p.payStatus,p.payDue].map(v=>`"${String(v||'').replace(/"/g,'""')}"`).join(',');});
+  const csv='﻿'+[headers.join(','),...rows].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='WiNZ+代工需求總表v3.csv';a.click();
+}
+
+renderTable();
+</script>
+</body>
+</html>
